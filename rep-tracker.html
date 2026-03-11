@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REP TRACKER</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #111010;
+    --surface: #1a1919;
+    --border: #2e2d2d;
+    --accent: #e8c84a;
+    --accent-dim: #a8903a;
+    --text: #f0ede8;
+    --muted: #6b6866;
+    --danger: #e84a4a;
+    --success: #4ae87a;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem;
+    background-image: 
+      radial-gradient(ellipse at 20% 0%, rgba(232,200,74,0.04) 0%, transparent 60%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='%23111010'/%3E%3Crect width='1' height='1' fill='%231a1919' opacity='0.5'/%3E%3C/svg%3E");
+  }
+
+  .container {
+    width: 100%;
+    max-width: 520px;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .app-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 10vw, 5rem);
+    letter-spacing: 0.05em;
+    line-height: 1;
+    color: var(--accent);
+  }
+
+  .date-display {
+    text-align: right;
+    font-size: 0.7rem;
+    color: var(--muted);
+    line-height: 1.6;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  /* GOAL CARD */
+  .goal-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--accent);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .goal-card::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 80px; height: 80px;
+    background: radial-gradient(circle at top right, rgba(232,200,74,0.08), transparent 70%);
+  }
+
+  .goal-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    margin-bottom: 0.25rem;
+  }
+
+  .goal-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 4rem;
+    color: var(--accent);
+    line-height: 1;
+    letter-spacing: 0.03em;
+  }
+
+  .goal-sub {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 0.25rem;
+  }
+
+  /* PROGRESS */
+  .progress-section {
+    margin-bottom: 1.5rem;
+  }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 0.75rem;
+  }
+
+  .current-reps {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 5rem;
+    line-height: 1;
+    letter-spacing: 0.03em;
+    transition: color 0.3s ease;
+  }
+
+  .current-reps.complete { color: var(--success); }
+  .current-reps.close { color: var(--accent); }
+  .current-reps.default { color: var(--text); }
+
+  .remaining-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-align: right;
+    line-height: 1.5;
+  }
+
+  .remaining-label span {
+    display: block;
+    font-size: 1.1rem;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* PROGRESS BAR */
+  .progress-bar-track {
+    width: 100%;
+    height: 6px;
+    background: var(--border);
+    position: relative;
+    overflow: visible;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    max-width: 100%;
+  }
+
+  .progress-bar-fill.complete {
+    background: var(--success);
+  }
+
+  .progress-bar-fill::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 10px;
+    height: 10px;
+    background: inherit;
+    border-radius: 50%;
+    box-shadow: 0 0 8px currentColor;
+  }
+
+  .progress-pct {
+    font-size: 0.65rem;
+    color: var(--muted);
+    margin-top: 0.5rem;
+    letter-spacing: 0.1em;
+  }
+
+  /* COMPLETE BANNER */
+  .complete-banner {
+    background: rgba(74, 232, 122, 0.08);
+    border: 1px solid rgba(74, 232, 122, 0.3);
+    padding: 0.75rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+    animation: slideIn 0.4s ease;
+    display: none;
+  }
+
+  .complete-banner.show { display: flex; }
+
+  .complete-banner .icon { font-size: 1.5rem; }
+  .complete-banner .msg {
+    font-size: 0.75rem;
+    color: var(--success);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    line-height: 1.5;
+  }
+
+  /* INPUT SECTION */
+  .input-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 0.75rem;
+    align-items: stretch;
+  }
+
+  .rep-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.5rem;
+    padding: 0.5rem 1rem;
+    outline: none;
+    text-align: center;
+    letter-spacing: 0.05em;
+    transition: border-color 0.2s;
+    -moz-appearance: textfield;
+  }
+
+  .rep-input::-webkit-outer-spin-button,
+  .rep-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .rep-input:focus { border-color: var(--accent); }
+
+  .add-btn {
+    background: var(--accent);
+    color: #111010;
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 0.1em;
+    padding: 0 1.5rem;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    white-space: nowrap;
+  }
+
+  .add-btn:hover { background: #f0d45a; }
+  .add-btn:active { transform: scale(0.97); }
+
+  .quick-btns {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  .quick-btn {
+    flex: 1;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    padding: 0.4rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+  }
+
+  .quick-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* LOG */
+  .log-section { }
+
+  .log-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+  }
+
+  .log-title {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+  }
+
+  .clear-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    transition: color 0.15s;
+  }
+
+  .clear-btn:hover { color: var(--danger); }
+
+  .log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+
+  .log-list::-webkit-scrollbar { width: 3px; }
+  .log-list::-webkit-scrollbar-track { background: var(--bg); }
+  .log-list::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .log-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0.75rem;
+    background: var(--surface);
+    border-left: 2px solid var(--accent);
+    font-size: 0.75rem;
+    animation: slideIn 0.25s ease;
+  }
+
+  .log-item:nth-child(1) { border-left-color: var(--accent); }
+
+  .log-reps {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  .log-time { color: var(--muted); font-size: 0.65rem; }
+
+  .log-total {
+    color: var(--muted);
+    font-size: 0.65rem;
+  }
+
+  .log-empty {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.7rem;
+    padding: 2rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    border: 1px dashed var(--border);
+  }
+
+  /* FLASH */
+  .flash {
+    position: fixed;
+    inset: 0;
+    background: rgba(232,200,74,0.06);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.1s;
+    z-index: 100;
+  }
+
+  .flash.active { opacity: 1; }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-8px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  /* STREAK DOTS */
+  .streak-row {
+    display: flex;
+    gap: 4px;
+    margin-top: 0.5rem;
+  }
+
+  .streak-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--border);
+  }
+
+  .streak-dot.filled { background: var(--accent); }
+  .streak-dot.complete { background: var(--success); }
+</style>
+</head>
+<body>
+
+<div class="flash" id="flash"></div>
+
+<div class="container">
+  <header>
+    <div class="app-title">REPS</div>
+    <div class="date-display" id="dateDisplay"></div>
+  </header>
+
+  <div class="goal-card">
+    <div class="goal-label">Today's Goal</div>
+    <div class="goal-number" id="goalNumber">—</div>
+    <div class="goal-sub">reps to complete</div>
+    <div class="streak-row" id="streakDots"></div>
+  </div>
+
+  <div class="progress-section">
+    <div class="progress-header">
+      <div>
+        <div class="goal-label">Completed</div>
+        <div class="current-reps default" id="currentReps">0</div>
+      </div>
+      <div class="remaining-label">
+        Remaining<span id="remainingReps">—</span>
+      </div>
+    </div>
+    <div class="progress-bar-track">
+      <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+    </div>
+    <div class="progress-pct" id="progressPct">0% COMPLETE</div>
+  </div>
+
+  <div class="complete-banner" id="completeBanner">
+    <div class="icon">🏆</div>
+    <div class="msg">Daily goal smashed!<br>Keep going if you want.</div>
+  </div>
+
+  <div class="input-section">
+    <div class="input-row">
+      <input class="rep-input" type="number" id="repInput" placeholder="0" min="1" max="999">
+      <button class="add-btn" id="addBtn">+ ADD</button>
+    </div>
+    <div class="quick-btns">
+      <button class="quick-btn" onclick="quickAdd(5)">+5</button>
+      <button class="quick-btn" onclick="quickAdd(10)">+10</button>
+      <button class="quick-btn" onclick="quickAdd(15)">+15</button>
+      <button class="quick-btn" onclick="quickAdd(20)">+20</button>
+      <button class="quick-btn" onclick="quickAdd(25)">+25</button>
+    </div>
+  </div>
+
+  <div class="log-section">
+    <div class="log-header">
+      <div class="log-title">Session Log</div>
+      <button class="clear-btn" id="clearBtn">Clear</button>
+    </div>
+    <div id="logContainer">
+      <div class="log-empty">No reps logged yet. Get moving!</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'rep_tracker_v1';
+
+  function getTodayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const state = JSON.parse(raw);
+      if (state.date !== getTodayKey()) return null; // new day
+      return state;
+    } catch { return null; }
+  }
+
+  function saveState(state) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function randomGoal() {
+    return Math.floor(Math.random() * 51) + 50; // 50–100
+  }
+
+  // Init state
+  let state = loadState() || {
+    date: getTodayKey(),
+    goal: randomGoal(),
+    total: 0,
+    log: []
+  };
+
+  // Always save fresh (handles new day)
+  saveState(state);
+
+  // --- UI ---
+  function updateDate() {
+    const d = new Date();
+    const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    document.getElementById('dateDisplay').innerHTML =
+      `${days[d.getDay()]}<br>${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+  }
+
+  function updateUI() {
+    const { goal, total, log } = state;
+    const pct = Math.min(100, Math.round((total / goal) * 100));
+    const remaining = Math.max(0, goal - total);
+    const done = total >= goal;
+
+    document.getElementById('goalNumber').textContent = goal;
+    document.getElementById('currentReps').textContent = total;
+    document.getElementById('remainingReps').textContent = remaining === 0 ? '✓' : remaining;
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressPct').textContent = pct + '% COMPLETE';
+
+    const repsEl = document.getElementById('currentReps');
+    const fillEl = document.getElementById('progressFill');
+
+    if (done) {
+      repsEl.className = 'current-reps complete';
+      fillEl.className = 'progress-bar-fill complete';
+      document.getElementById('completeBanner').classList.add('show');
+    } else if (pct >= 75) {
+      repsEl.className = 'current-reps close';
+      fillEl.className = 'progress-bar-fill';
+    } else {
+      repsEl.className = 'current-reps default';
+      fillEl.className = 'progress-bar-fill';
+    }
+
+    // Streak dots (visual: 10 dots showing progress segments)
+    const dots = document.getElementById('streakDots');
+    dots.innerHTML = '';
+    for (let i = 0; i < 10; i++) {
+      const dot = document.createElement('div');
+      const threshold = (i + 1) * 10;
+      dot.className = 'streak-dot' + (pct >= threshold ? (done ? ' complete' : ' filled') : '');
+      dots.appendChild(dot);
+    }
+
+    // Log
+    const container = document.getElementById('logContainer');
+    if (log.length === 0) {
+      container.innerHTML = '<div class="log-empty">No reps logged yet. Get moving!</div>';
+    } else {
+      container.innerHTML = '<div class="log-list">' +
+        [...log].reverse().map((entry, i) => {
+          const isFirst = i === 0;
+          return `<div class="log-item">
+            <div>
+              <div class="log-reps">+${entry.reps}</div>
+              <div class="log-time">${entry.time}</div>
+            </div>
+            <div class="log-total">Total: ${entry.running}</div>
+          </div>`;
+        }).join('') +
+        '</div>';
+    }
+  }
+
+  function flash() {
+    const el = document.getElementById('flash');
+    el.classList.add('active');
+    setTimeout(() => el.classList.remove('active'), 150);
+  }
+
+  function addReps(count) {
+    if (!count || count < 1) return;
+    state.total += count;
+    const now = new Date();
+    const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    state.log.push({ reps: count, time, running: state.total });
+    saveState(state);
+    flash();
+    updateUI();
+  }
+
+  function quickAdd(n) { addReps(n); }
+
+  document.getElementById('addBtn').addEventListener('click', () => {
+    const val = parseInt(document.getElementById('repInput').value);
+    if (!val || val < 1) return;
+    addReps(val);
+    document.getElementById('repInput').value = '';
+    document.getElementById('repInput').focus();
+  });
+
+  document.getElementById('repInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('addBtn').click();
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    if (state.log.length === 0) return;
+    if (confirm('Clear all reps for today? This cannot be undone.')) {
+      state.total = 0;
+      state.log = [];
+      document.getElementById('completeBanner').classList.remove('show');
+      saveState(state);
+      updateUI();
+    }
+  });
+
+  // Auto-reset at midnight
+  function checkDayReset() {
+    const currentDay = getTodayKey();
+    if (state.date !== currentDay) {
+      state = { date: currentDay, goal: randomGoal(), total: 0, log: [] };
+      saveState(state);
+      document.getElementById('completeBanner').classList.remove('show');
+      updateUI();
+      updateDate();
+    }
+  }
+
+  setInterval(checkDayReset, 30000);
+
+  updateDate();
+  updateUI();
+</script>
+</body>
+</html>
